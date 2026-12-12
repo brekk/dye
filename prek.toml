@@ -22,7 +22,8 @@ hooks = [
     entry="pilcrow -i README.md --repo brekk/dye --auto",
     language="system",
     files = "README\\.md$|madlib\\.json$",
-    verbose=true
+    verbose=true,
+    pass_filenames = false
   },
 {
     id ="version-check",

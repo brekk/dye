@@ -25,3 +25,23 @@ channelG :: Integer -> Integer
 export channelG = (raw) => (raw >> 8) & 0xff
 channelB :: Integer -> Integer
 export channelB = (raw) => raw & 0xff
+// 32-bit 0xRRGGBBAA
+channelR32 :: Integer -> Integer
+export channelR32 = (raw) => (raw >> 24) & 0xff
+channelG32 :: Integer -> Integer
+export channelG32 = (raw) => (raw >> 16) & 0xff
+channelB32 :: Integer -> Integer
+export channelB32 = (raw) => (raw >> 8) & 0xff
+channelA32 :: Integer -> Integer
+export channelA32 = (raw) => raw & 0xff
+// multiplication rather than shifts, so packing doesn't depend on the sign bit
+pack :: Integer -> Integer -> Integer -> Integer
+export pack = (r, g, b) => (r & 0xff) * 65536 + (g & 0xff) * 256 + (b & 0xff)
+pack32 :: Integer -> Integer -> Integer -> Integer -> Integer
+export pack32 = (r, g, b, a) => (r & 0xff)
+    * 16777216
+    + (g & 0xff)
+    * 65536
+    + (b & 0xff)
+    * 256
+    + (a & 0xff)

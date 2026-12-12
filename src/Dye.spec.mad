@@ -1,31 +1,37 @@
+import type { Maybe } from "Maybe"
+
+import type { Color } from "@/Dye"
+
 import IO from "IO"
 import List from "List"
+import { fromMaybe } from "Maybe"
 import String from "String"
 import { assertEquals, test } from "Test"
 
-import { caseN2, report } from "Study"
+import { caseN2, caseN3, caseN4, report } from "Study"
 
 import Dye from "@/Dye"
-import { hexFromInt, intFromHex } from "@/Hexadecimal"
+import { byteToHex, bytesFromHex, bytesToHex, hexChar, intFromHex, intToHex } from "@/Hexadecimal"
 import { channelR, toAnsi256 } from "@/Math"
+import {
+  channelA32,
+  channelB,
+  channelB32,
+  channelG,
+  channelG32,
+  channelR32,
+  pack,
+  pack32,
+} from "@/Math"
 import { seededSeqBg, seededSeqFg } from "@/Random"
 
 
 
 report(
-  hexFromInt,
-  "hexFromInt",
-  [
-    #[74565, "#012345"],
-    #[7903932, "#789abc"],
-    #[427, "#0001ab"],
-    #[16777206, "#fffff6"],
-    #[16702650, "#fedcba"],
-    #[-1, "#ffffff"],
-  ],
-)
-report(
-  intFromHex,
+  pipe(
+    intFromHex,
+    fromMaybe(-1),
+  ),
   "intFromHex",
   [
     #["#012345", 74565],
@@ -38,16 +44,20 @@ report(
   ],
 )
 report(
-  Dye.fromHexString,
+  pipe(
+    Dye.fromHexString,
+    fromMaybe(Dye.WHITE),
+  ),
   "fromHexString",
   [
-    #["#012345", #[1, 35, 69]],
-    #["#789abc", #[120, 154, 188]],
-    #["#1AB", #[0, 1, 171]],
-    #["#fffff6", #[255, 255, 246]],
-    #["#fedcba", #[254, 220, 186]],
-    #["#FEDCBA", #[254, 220, 186]],
-    #["?", #[255, 255, 255]],
+    #["#012345", Dye.rgb(1, 35, 69)],
+    #["#789abc", Dye.rgb(120, 154, 188)],
+    #["#1AB", Dye.rgb(17, 170, 187)],
+    #["#fffff6", Dye.rgb(255, 255, 246)],
+    #["#fedcba", Dye.rgb(254, 220, 186)],
+    #["#FEDCBA", Dye.rgb(254, 220, 186)],
+    #["#FEDCBAFF", Dye.rgba(254, 220, 186, 255)],
+    #["?", Dye.rgb(255, 255, 255)],
   ],
 )
 test(
@@ -78,54 +88,62 @@ report(
   ],
 )
 report(
-  Dye.fromFloat,
-  "fromFloat",
+  Dye.fromRGB,
+  "fromRGB",
   [
     #[0xffffff, Dye.WHITE],
     #[0x000000, Dye.BLACK],
-    #[0xdeadbe, #[222, 173, 190]],
-    #[0x123456, #[18, 52, 86]],
+    #[0xdeadbe, Dye.rgb(222, 173, 190)],
+    #[0x123456, Dye.rgb(18, 52, 86)],
   ],
 )
 report(
   Dye.luminosity,
   "luminosity",
   [
-    #[#[3, 3, 3], 0.0009105809506465124],
-    #[#[127, 127, 127], 0.2122307574140552],
-    #[#[0, 100, 200], 0.1328447368465958],
-    #[#[254, 127, 80], 0.3682876145756371],
-    #[#[254, 254, 254], 0.9911020971138298],
+    #[Dye.rgb(3, 3, 3), 0.0009105809506465124],
+    #[Dye.rgb(127, 127, 127), 0.2122307574140552],
+    #[Dye.rgb(0, 100, 200), 0.1328447368465958],
+    #[Dye.rgb(254, 127, 80), 0.3682876145756371],
+    #[Dye.rgb(254, 254, 254), 0.9911020971138298],
   ],
 )
 report(channelR, "channelR", [#[0xff0000, 0xff], #[0x120000, 0x12]])
 report(
-  Dye.toChannel,
-  "toChannel",
-  [#[#[0, 150, 255], 255], #[#[255, 255, 255], 255], #[#[150, 150, 150], 150], #[#[0, 0, 0], 0]],
+  Dye.toRGB,
+  "toRGB",
+  [
+    #[Dye.rgb(0, 150, 255), 38655],
+    #[Dye.rgb(255, 255, 255), 0xffffff],
+    #[Dye.rgb(150, 150, 150), 9868950],
+    #[Dye.rgb(0, 0, 0), 0],
+  ],
 )
 report(
   caseN2(Dye.contrast),
   "contrast",
   [
-    #[#[#[0, 0, 0], #[255, 255, 255]], 21],
-    #[#[#[255, 255, 255], #[0, 0, 0]], 21],
-    #[#[#[255, 255, 255], #[255, 255, 255]], 1],
-    #[#[#[255, 255, 255], #[128, 128, 128]], 3.9494396480491156],
+    #[#[Dye.rgb(0, 0, 0), Dye.rgb(255, 255, 255)], 21],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(0, 0, 0)], 21],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(255, 255, 255)], 1],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(128, 128, 128)], 3.9494396480491156],
   ],
 )
 report(
   caseN2(Dye.contrastLevel(true)),
   "contrastLevel - large",
   [
-    #[#[#[0, 0, 0], #[255, 255, 255]], Dye.AAALarge],
-    #[#[#[255, 255, 255], #[0, 0, 0]], Dye.AAALarge],
-    #[#[#[255, 255, 255], #[255, 255, 255]], Dye.LowContrast],
-    #[#[#[255, 255, 255], #[128, 128, 128]], Dye.AALarge],
+    #[#[Dye.rgb(0, 0, 0), Dye.rgb(255, 255, 255)], Dye.AAALarge],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(0, 0, 0)], Dye.AAALarge],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(255, 255, 255)], Dye.LowContrast],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(128, 128, 128)], Dye.AALarge],
   ],
 )
 report(
-  Dye.bwContrastHex,
+  pipe(
+    Dye.bwContrastHex,
+    fromMaybe("error"),
+  ),
   "bwContrastHex",
   [
     #["#fedcba", "#000000"],
@@ -141,72 +159,82 @@ report(
   caseN2(Dye.contrastLevel(false)),
   "contrastLevel - not large",
   [
-    #[#[#[0, 0, 0], #[255, 255, 255]], Dye.AAA],
-    #[#[#[255, 255, 255], #[0, 0, 0]], Dye.AAA],
-    #[#[#[255, 255, 255], #[255, 255, 255]], Dye.LowContrast],
-    #[#[#[255, 255, 255], #[128, 128, 128]], Dye.LowContrast],
-    #[#[#[255, 255, 255], #[0, 128, 128]], Dye.AA],
+    #[#[Dye.rgb(0, 0, 0), Dye.rgb(255, 255, 255)], Dye.AAA],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(0, 0, 0)], Dye.AAA],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(255, 255, 255)], Dye.LowContrast],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(128, 128, 128)], Dye.LowContrast],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(0, 128, 128)], Dye.AA],
   ],
 )
 report(
   caseN2(Dye.highContrast(false)),
   "highContrast - not large",
   [
-    #[#[#[0, 0, 0], #[255, 255, 255]], true],
-    #[#[#[255, 255, 255], #[0, 0, 0]], true],
-    #[#[#[255, 255, 255], #[255, 255, 255]], false],
-    #[#[#[255, 255, 255], #[128, 128, 128]], false],
-    #[#[#[255, 255, 255], #[0, 128, 128]], false],
+    #[#[Dye.rgb(0, 0, 0), Dye.rgb(255, 255, 255)], true],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(0, 0, 0)], true],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(255, 255, 255)], false],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(128, 128, 128)], false],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(0, 128, 128)], false],
   ],
 )
 report(
   caseN2(Dye.highContrast(true)),
   "highContrast - large",
   [
-    #[#[#[0, 0, 0], #[255, 255, 255]], true],
-    #[#[#[255, 255, 255], #[0, 0, 0]], true],
-    #[#[#[255, 255, 255], #[255, 255, 255]], false],
-    #[#[#[255, 255, 255], #[128, 128, 128]], false],
-    #[#[#[255, 255, 255], #[0, 128, 128]], true],
+    #[#[Dye.rgb(0, 0, 0), Dye.rgb(255, 255, 255)], true],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(0, 0, 0)], true],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(255, 255, 255)], false],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(128, 128, 128)], false],
+    #[#[Dye.rgb(255, 255, 255), Dye.rgb(0, 128, 128)], true],
   ],
 )
 report(
   Dye.toList,
   "toList",
   [
-    #[#[1, 2, 3], [1, 2, 3]],
-    #[#[255, 255, 255], [255, 255, 255]],
-    #[#[0, 180, 255], [0, 180, 255]],
+    #[Dye.rgb(1, 2, 3), [1, 2, 3]],
+    #[Dye.rgb(255, 255, 255), [255, 255, 255]],
+    #[Dye.rgb(0, 180, 255), [0, 180, 255]],
   ],
 )
-report(Dye.mapR((x) => x * 2), "mapR", [#[#[10, 0, 0], #[20, 0, 0]], #[#[100, 0, 0], #[200, 0, 0]]])
-report(Dye.mapG((x) => x * 2), "mapG", [#[#[0, 10, 0], #[0, 20, 0]], #[#[0, 100, 0], #[0, 200, 0]]])
-report(Dye.mapB((x) => x * 2), "mapB", [#[#[0, 0, 10], #[0, 0, 20]], #[#[0, 0, 100], #[0, 0, 200]]])
+report(
+  Dye.mapR((x) => x * 2),
+  "mapR",
+  [#[Dye.rgb(10, 0, 0), Dye.rgb(20, 0, 0)], #[Dye.rgb(100, 0, 0), Dye.rgb(200, 0, 0)]],
+)
+report(
+  Dye.mapG((x) => x * 2),
+  "mapG",
+  [#[Dye.rgb(0, 10, 0), Dye.rgb(0, 20, 0)], #[Dye.rgb(0, 100, 0), Dye.rgb(0, 200, 0)]],
+)
+report(
+  Dye.mapB((x) => x * 2),
+  "mapB",
+  [#[Dye.rgb(0, 0, 10), Dye.rgb(0, 0, 20)], #[Dye.rgb(0, 0, 100), Dye.rgb(0, 0, 200)]],
+)
 report(
   Dye.mixer(
     (a, z) => where(#[a, z]) {
-      #[#[r1, g1, b1], #[r2, g2, b2]] =>
-        #[(r1 + r2) & 0xff, (g1 + g2) & 0xff, (b1 + b2) & 0xff]
+      #[Dye.Color(_, r1, g1, b1), Dye.Color(_, r2, g2, b2)] =>
+        Dye.rgb((r1 + r2) & 0xff, (g1 + g2) & 0xff, (b1 + b2) & 0xff)
     },
-    #[127, 127, 127],
+    Dye.rgb(127, 127, 127),
   ),
   "Dye.mixer(black)",
   [
-    #[#[180, 180, 180], #[51, 51, 51]],
-    #[#[0, 0, 0], #[127, 127, 127]],
-    #[#[255, 255, 255], #[126, 126, 126]],
+    #[Dye.rgb(180, 180, 180), Dye.rgb(51, 51, 51)],
+    #[Dye.rgb(0, 0, 0), Dye.rgb(127, 127, 127)],
+    #[Dye.rgb(255, 255, 255), Dye.rgb(126, 126, 126)],
   ],
 )
 ESC_ANSI = '\x1b'
-report(
-  Dye.toFloat,
-  "Dye.toFloat",
-  [
-    #[#[255, 255, 255], 231],
-    #[#[255, 128, 40], 211.84313725490196],
-    #[#[123, 12, 0], 104.23529411764704],
-  ],
+ansiTest = report(
+  $,
+  "Dye.toAnsi",
+  [#[Dye.rgb(255, 255, 255), 231], #[Dye.rgb(255, 128, 40), 215], #[Dye.rgb(123, 12, 0), 88]],
 )
+ansiTest(Dye.toAnsi)
+ansiTest(Dye.toFloat)
 report(
   pipe(
     Dye.colorize("check"),
@@ -257,9 +285,8 @@ report(
     ],
   ],
 )
-report(Dye.toTupleInt, "toTupleInt", [#[#[12.02, 30.2, 2.35], #[12, 30, 2]]])
 report(Dye.invert, "invert", [#[29, 226]])
-report(Dye.rgbInvert, "rgbInvert", [#[#[12, 30, 2], #[243, 225, 253]]])
+report(Dye.rgbInvert, "rgbInvert", [#[Dye.rgb(12, 30, 2), Dye.rgb(243, 225, 253)]])
 testColorStrip = report(
   $,
   "strip colors",
@@ -267,3 +294,241 @@ testColorStrip = report(
 )
 testColorStrip(Dye.stripAnsi)
 testColorStrip(Dye.uncolorize)
+report(
+  byteToHex,
+  "byteToHex",
+  [#[0, "00"], #[15, "0f"], #[16, "10"], #[171, "ab"], #[255, "ff"], #[256, "00"], #[-1, "ff"]],
+)
+report(
+  bytesToHex,
+  "bytesToHex",
+  [
+    #[[], "#"],
+    #[[0, 0, 0], "#000000"],
+    #[[1, 35, 69], "#012345"],
+    #[[255, 255, 255, 0], "#ffffff00"],
+  ],
+)
+report(
+  pipe(
+    hexChar,
+    fromMaybe(-1),
+  ),
+  "hexChar",
+  [#['0', 0], #['9', 9], #['a', 10], #['F', 15], #['g', -1], #[' ', -1]],
+)
+report(
+  pipe(
+    intToHex,
+  ),
+  "intToHex",
+  [#[0, '0'], #[9, '9'], #[10, 'a'], #[15, 'f'], #[16, '?']],
+)
+report(
+  pipe(
+    intFromHex,
+    fromMaybe(-1),
+  ),
+  "intFromHex - edge",
+  [#["", 0], #["#", 0], #["ff", 255], #["#FF", 255], #["1g", -1], #[" 1", -1]],
+)
+report(
+  pipe(
+    bytesFromHex,
+    fromMaybe(#[-1, -1, -1, -1]),
+  ),
+  "bytesFromHex",
+  [
+    #["#fff", #[255, 255, 255, 255]],
+    #["#000", #[0, 0, 0, 255]],
+    #["#1AB", #[17, 170, 187, 255]],
+    #["#1ABC", #[17, 170, 187, 204]],
+    #["#0000", #[0, 0, 0, 0]],
+    #["#012345", #[1, 35, 69, 255]],
+    #["012345", #[1, 35, 69, 255]],
+    #["#01234567", #[1, 35, 69, 103]],
+    #["#FEDCBA80", #[254, 220, 186, 128]],
+    #["", #[-1, -1, -1, -1]],
+    #["#", #[-1, -1, -1, -1]],
+    #["#f", #[-1, -1, -1, -1]],
+    #["#ff", #[-1, -1, -1, -1]],
+    #["#fffff", #[-1, -1, -1, -1]],
+    #["#fffffff", #[-1, -1, -1, -1]],
+    #["#fffffffff", #[-1, -1, -1, -1]],
+    #["#ggg", #[-1, -1, -1, -1]],
+    #["#12345g", #[-1, -1, -1, -1]],
+  ],
+)
+report(
+  pipe(
+    Dye.opacity,
+    Dye.opacityValue,
+  ),
+  "opacity clamp",
+  [
+    #[-1.0, 0.0],
+    #[-0.0001, 0.0],
+    #[0.0, 0.0],
+    #[0.25, 0.25],
+    #[1.0, 1.0],
+    #[1.0001, 1.0],
+    #[255.0, 1.0],
+  ],
+)
+report(
+  Dye.mapOpacity((o) => o * 2.0),
+  "mapOpacity - clamps high",
+  [
+    #[Dye.rgba(1, 2, 3, 0.25), Dye.rgba(1, 2, 3, 0.5)],
+    #[Dye.rgba(1, 2, 3, 0.75), Dye.rgb(1, 2, 3)],
+  ],
+)
+report(
+  Dye.mapOpacity((o) => o - 1.0),
+  "mapOpacity - clamps low",
+  [#[Dye.rgba(1, 2, 3, 0.5), Dye.rgba(1, 2, 3, 0.0)]],
+)
+report(
+  map((x) => x + 1),
+  "Functor Color - keeps opacity",
+  [#[Dye.rgb(1, 2, 3), Dye.rgb(2, 3, 4)], #[Dye.rgba(1, 2, 3, 0.5), Dye.rgba(2, 3, 4, 0.5)]],
+)
+report(
+  Dye.mapRGB((x) => x + 1, (x) => x + 2, (x) => x + 3),
+  "mapRGB",
+  [#[Dye.rgba(1, 1, 1, 0.5), Dye.rgba(2, 3, 4, 0.5)]],
+)
+report(
+  Dye.mapR((x) => x * 2),
+  "mapR - keeps opacity",
+  [#[Dye.rgba(10, 0, 0, 0.5), Dye.rgba(20, 0, 0, 0.5)]],
+)
+report(Dye.toFloatChannels, "toFloatChannels", [#[Dye.rgb(1, 2, 3), Dye.rgb(1.0, 2.0, 3.0)]])
+report(Dye.toIntegerChannels, "toIntegerChannels", [#[Dye.rgb(1.0, 2.0, 3.0), Dye.rgb(1, 2, 3)]])
+test(
+  "Opaque / Transparent partials",
+  () => do {
+    _ <- assertEquals(Dye.Opaque(1, 2, 3), Dye.rgb(1, 2, 3))
+    return assertEquals(Dye.Transparent(1, 2, 3), Dye.rgba(1, 2, 3, 0.0))
+  },
+)
+report(
+  Dye.toAnsi,
+  "toAnsi ignores alpha",
+  [#[Dye.rgba(255, 255, 255, 0.0), 231], #[Dye.rgba(255, 128, 40, 0.3), 215]],
+)
+report(
+  Dye.luminosity,
+  "luminosity ignores alpha",
+  [#[Dye.rgba(3, 3, 3, 0.0), 0.0009105809506465124], #[Dye.rgb(0, 0, 0), 0.0]],
+)
+report(
+  caseN2(Dye.contrast),
+  "contrast ignores alpha",
+  [#[#[Dye.rgba(0, 0, 0, 0.0), Dye.rgb(255, 255, 255)], 21]],
+)
+report(Dye.toList, "toList ignores alpha", [#[Dye.rgba(1, 2, 3, 0.1), [1, 2, 3]]])
+report(
+  Dye.toRGBA,
+  "toRGBA",
+  [
+    #[Dye.rgb(0, 0, 0), 0x000000ff],
+    #[Dye.rgb(255, 255, 255), 0xffffffff],
+    #[Dye.Color(Dye.TRANSPARENT, 0x11, 0x22, 0x33), 0x11223300],
+  ],
+)
+report(
+  pipe(
+    Dye.fromRGBA,
+    Dye.toRGBA,
+  ),
+  "fromRGBA/toRGBA round trip",
+  [
+    #[0x00000000, 0x00000000],
+    #[0x11223344, 0x11223344],
+    #[0x80000000, 0x80000000],
+    #[0xffffffff, 0xffffffff],
+  ],
+)
+report(Dye.fromRGBA, "fromRGBA - opaque", [#[0x000000ff, Dye.BLACK], #[0xffffffff, Dye.WHITE]])
+report(
+  Dye.hexFromRGBA,
+  "hexFromRGBA",
+  [#[0x11223344, "#11223344"], #[0xff000080, "#ff000080"], #[0x00000000, "#00000000"]],
+)
+report(
+  Dye.hexFromRGB,
+  "hexFromRGB",
+  [#[0x012345, "#012345"], #[0x000000, "#000000"], #[0xffffff, "#ffffff"]],
+)
+report(
+  Dye.toHexString,
+  "toHexString drops alpha",
+  [#[Dye.rgb(1, 35, 69), "#012345"], #[Dye.rgba(1, 35, 69, 0.2), "#012345"]],
+)
+report(
+  pipe(
+    Dye.fromHexString,
+    map(Dye.toHexStringWithAlpha),
+    fromMaybe("error"),
+  ),
+  "hex with alpha round trip",
+  [
+    #["#00000000", "#00000000"],
+    #["#00000001", "#00000001"],
+    #["#0000007f", "#0000007f"],
+    #["#00000080", "#00000080"],
+    #["#000000fe", "#000000fe"],
+    #["#000000ff", "#000000ff"],
+    #["#abc", "#aabbccff"],
+    #["#abcd", "#aabbccdd"],
+    #["fedcba", "#fedcbaff"],
+    #["#ggg", "error"],
+    #["", "error"],
+  ],
+)
+scanColor :: String -> Maybe (Color Integer)
+scanColor = scan
+report(
+  pipe(
+    scanColor,
+    fromMaybe(Dye.BLACK),
+  ),
+  "Scan Color",
+  [#["#fff", Dye.WHITE], #["#012345", Dye.rgb(1, 35, 69)], #["nope", Dye.BLACK]],
+)
+report(
+  pipe(
+    Dye.toFloatChannels,
+    Dye.contrastBlack,
+  ),
+  "contrastBlack",
+  [
+    #[Dye.WHITE, true],
+    #[Dye.BLACK, false],
+    #[Dye.rgb(255, 0, 0), true],
+    #[Dye.rgb(0, 0, 255), false],
+  ],
+)
+report(
+  pipe(
+    Dye.toFloatChannels,
+    Dye.bwContrast,
+  ),
+  "bwContrast",
+  [#[Dye.WHITE, Dye.rgb(0.0, 0.0, 0.0)], #[Dye.BLACK, Dye.rgb(255.0, 255.0, 255.0)]],
+)
+report(
+  pipe(
+    Dye.bwContrastHex,
+    fromMaybe("error"),
+  ),
+  "bwContrastHex - forms",
+  [
+    #["#fff", "#000000"],
+    #["#000", "#ffffff"],
+    #["#ffffff00", "#000000"],
+    #["#ff", "error"],
+    #["", "error"],
+  ],
+)

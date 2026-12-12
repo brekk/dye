@@ -1,90 +1,92 @@
-import { fromInteger } from "Float"
-import { fromFloat } from "Integer"
-import { length, nth, range, reduce, reverse, zip } from "List"
-import { floor, pow } from "Math"
-import { fromMaybe } from "Maybe"
-import { fromList, replace, split, toList } from "String"
+import type { Maybe } from "Maybe"
 
-import { channelB, channelG, channelR } from "@/Math"
+import { nth, reduce } from "List"
+import { Just, Nothing, fromMaybe } from "Maybe"
+import { fromList, replace, toList } from "String"
 
 
 
-hexChar :: Char -> Integer
+hexChar :: Char -> Maybe Integer
 export hexChar = (c) => if (c == '0') {
-  0
+  Just(0)
 } else if (c == '1') {
-  1
+  Just(1)
 } else if (c == '2') {
-  2
+  Just(2)
 } else if (c == '3') {
-  3
+  Just(3)
 } else if (c == '4') {
-  4
+  Just(4)
 } else if (c == '5') {
-  5
+  Just(5)
 } else if (c == '6') {
-  6
+  Just(6)
 } else if (c == '7') {
-  7
+  Just(7)
 } else if (c == '8') {
-  8
+  Just(8)
 } else if (c == '9') {
-  9
+  Just(9)
 } else if (c == 'a' || c == 'A') {
-  10
+  Just(10)
 } else if (c == 'b' || c == 'B') {
-  11
+  Just(11)
 } else if (c == 'c' || c == 'C') {
-  12
+  Just(12)
 } else if (c == 'd' || c == 'D') {
-  13
+  Just(13)
 } else if (c == 'e' || c == 'E') {
-  14
+  Just(14)
 } else if (c == 'f' || c == 'F') {
-  15
+  Just(15)
 } else {
-  -1
+  Nothing
 }
+intToHex :: Integer -> Char
 export intToHex = (i) => pipe(
   nth(i),
   fromMaybe('?'),
 )(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'])
-export intFromHex = (hex) => {
-  clean = replace("#", "", hex)
-  return pipe(
-    split(""),
-    length,
-    range(0),
-    reverse,
-    zip(
-      $,
-      pipe(
-        toList,
-        map(hexChar),
-      )(clean),
-    ),
-    reduce((y, c) => where(c) { #[i, x] => y + fromInteger(x) * pow(16, fromInteger(i)) }, 0),
-    fromFloat,
-  )(clean)
+// Nothing if any char is not a hex digit
+digits :: String -> Maybe (List Integer)
+digits = pipe(
+  toList,
+  reduce((acc, c) => chain((xs) => map((d) => mappend(xs, [d]), hexChar(c)), acc), Just([])),
+)
+intFromHex :: String -> Maybe Integer
+export intFromHex = pipe(
+  replace("#", ""),
+  digits,
+  map(reduce((acc, d) => acc * 16 + d, 0)),
+)
+byteToHex :: Integer -> String
+export byteToHex = (n) => fromList([intToHex((n >> 4) & 0xf), intToHex(n & 0xf)])
+bytesToHex :: List Integer -> String
+export bytesToHex = pipe(
+  map(byteToHex),
+  reduce((acc, s) => acc ++ s, "#"),
+)
+// #rgb, #rgba, #rrggbb, #rrggbbaa -> #[r, g, b, a], alpha 255 when absent
+fromDigits :: List Integer -> Maybe #[Integer, Integer, Integer, Integer]
+fromDigits = where {
+  [r, g, b] =>
+    Just(#[r * 17, g * 17, b * 17, 255])
+
+  [r, g, b, a] =>
+    Just(#[r * 17, g * 17, b * 17, a * 17])
+
+  [r1, r0, g1, g0, b1, b0] =>
+    Just(#[r1 * 16 + r0, g1 * 16 + g0, b1 * 16 + b0, 255])
+
+  [r1, r0, g1, g0, b1, b0, a1, a0] =>
+    Just(#[r1 * 16 + r0, g1 * 16 + g0, b1 * 16 + b0, a1 * 16 + a0])
+
+  _ =>
+    Nothing
 }
-_whole = (y) => pipe(
-  floor,
-  fromFloat,
-  intToHex,
-)(y / 16)
-_partial = (y) => pipe(
-  intToHex,
-)(y % 16)
-export toHexString = where {
-  #[r, g, b] =>
-    pipe(
-      fromList,
-      mappend("#"),
-    )([_whole(r), _partial(r), _whole(g), _partial(g), _whole(b), _partial(b)])
-}
-export hexFromInt = (v) => {
-  r = channelR(v)
-  g = channelG(v)
-  b = channelB(v)
-  return toHexString(#[r, g, b])
-}
+bytesFromHex :: String -> Maybe #[Integer, Integer, Integer, Integer]
+export bytesFromHex = pipe(
+  replace("#", ""),
+  digits,
+  chain(fromDigits),
+)

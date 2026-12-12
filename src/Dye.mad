@@ -1,81 +1,182 @@
+import type { Maybe } from "Maybe"
+
 import Float from "Float"
 import { always, identity, ifElse } from "Function"
 import Integer from "Integer"
-import { pow } from "Math"
+import { pow, round } from "Math"
 import Random from "Random"
 import String from "String"
 import { ansiColor } from "Terminal"
 
 import { ANSI_BACKGROUND, ANSI_FOREGROUND, FULL_COLOR_CHANNEL } from "@/Constants"
-import { hexFromInt, intFromHex, toHexString } from "@/Hexadecimal"
-import { channelB, channelG, channelR } from "@/Math"
+import { bytesFromHex, bytesToHex } from "@/Hexadecimal"
+import {
+  channelA32,
+  channelB,
+  channelB32,
+  channelG,
+  channelG32,
+  channelR,
+  channelR32,
+  pack,
+  pack32,
+  toAnsi256,
+} from "@/Math"
 import { colorFromSeed } from "@/Random"
 
 
 
-export alias Color a = #[a, a, a]
-export BLACK = #[0, 0, 0]
-export WHITE = #[FULL_COLOR_CHANNEL, FULL_COLOR_CHANNEL, FULL_COLOR_CHANNEL]
-export toChannel = where {
-  #[r, g, b] =>
-    r | g | b
+export type ContrastLevel = AAALarge | AALarge | AAA | AA | LowContrast
+CONTRAST_AAA_LARGE = 4.5
+CONTRAST_AA_LARGE = 3
+CONTRAST_AAA = 7
+CONTRAST_AA = 4.5
+// --- Types ---------------------------------------------------------------
+
+type Opacity = Opacity(Float)
+export type Opacity
+export type Color a = Color(Opacity, a, a, a)
+instance Functor Color {
+  map = (f, c) => where(c) {
+    Color(o, r, g, b) =>
+      Color(o, f(r), f(g), f(b))
+  }
 }
-export toInteger = where {
-  #[r, g, b] =>
-    r + g + b
+// clamping constructor
+opacity :: Float -> Opacity
+export opacity = (f) => Opacity(f < 0 ? 0.0 : f > 1 ? 1.0 : f)
+export OPAQUE = Opacity(1.0)
+export TRANSPARENT = Opacity(0.0)
+opacityValue :: Opacity -> Float
+export opacityValue = where {
+  Opacity(f) =>
+    f
 }
-export toFloat = where {
-  #[r, g, b] =>
-    16 + (36 * (r / 255 * 5)) + (6 * (g / 255 * 5)) + (b / 255 * 5)
+opacityToByte :: Opacity -> Integer
+opacityToByte = where {
+  Opacity(f) =>
+    Float.toInteger(round(f * 255))
 }
-export fromFloat = (v) => {
-  r = channelR(v)
-  g = channelG(v)
-  b = channelB(v)
-  return #[r, g, b]
+opacityFromByte :: Integer -> Opacity
+opacityFromByte = (n) => opacity(Integer.toFloat(n) / 255)
+export Opaque = Color(OPAQUE)
+export Transparent = Color(TRANSPARENT)
+rgb :: a -> a -> a -> Color a
+export rgb = (r, g, b) => Color(OPAQUE, r, g, b)
+rgba :: a -> a -> a -> Float -> Color a
+export rgba = (r, g, b, a) => Color(opacity(a), r, g, b)
+BLACK :: Color Integer
+export BLACK = rgb(0, 0, 0)
+WHITE :: Color Integer
+export WHITE = rgb(FULL_COLOR_CHANNEL, FULL_COLOR_CHANNEL, FULL_COLOR_CHANNEL)
+mapRGB :: (a -> b) -> (a -> b) -> (a -> b) -> Color a -> Color b
+export mapRGB = (fnR, fnG, fnB, c) => where(c) {
+  Color(o, r, g, b) =>
+    Color(o, fnR(r), fnG(g), fnB(b))
 }
-export fromHexString = pipe(
-  intFromHex,
-  fromFloat,
-)
-export hexFromInt
-export toHexString
-toList :: Color a -> List a
-export toList = where {
-  #[r, g, b] =>
-    [r, g, b]
+mapR :: (a -> a) -> Color a -> Color a
+export mapR = mapRGB($, identity, identity)
+mapG :: (a -> a) -> Color a -> Color a
+export mapG = mapRGB(identity, $, identity)
+mapB :: (a -> a) -> Color a -> Color a
+export mapB = mapRGB(identity, identity, $)
+mapOpacity :: (Float -> Float) -> Color a -> Color a
+export mapOpacity = (fn, c) => where(c) {
+  Color(Opacity(o), r, g, b) =>
+    Color(opacity(fn(o)), r, g, b)
 }
 mixer :: (Color a -> Color a -> Color b) -> Color a -> Color a -> Color b
 export mixer = (mix, a, b) => mix(a, b)
-mapRGB :: (a -> b) -> (a -> b) -> (a -> b) -> Color a -> Color b
-export mapRGB = (fnR, fnG, fnB, a) => where(a) {
-  #[r, g, b] =>
-    #[fnR(r), fnG(g), fnB(b)]
+toList :: Color a -> List a
+export toList = where {
+  Color(_, r, g, b) =>
+    [r, g, b]
 }
-export mapR = mapRGB($, identity, identity)
-export mapG = mapRGB(identity, $, identity)
-export mapB = mapRGB(identity, identity, $)
-change :: (a -> b) -> Color a -> Color b
-export change = (fn, a) => mapRGB(fn, fn, fn)(a)
-export toTupleFloat = change(Integer.toFloat)
-export toTupleInt = change(Float.toInteger)
+// formerly toTupleFloat / toTupleInt; channels stay on the 0-255 scale
+toFloatChannels :: Color Integer -> Color Float
+export toFloatChannels = map(Integer.toFloat)
+toIntegerChannels :: Color Float -> Color Integer
+export toIntegerChannels = map(Float.toInteger)
+invert :: Integer -> Integer
 export invert = (x) => FULL_COLOR_CHANNEL - x
-export rgbInvert = change(invert)
+rgbInvert :: Color Integer -> Color Integer
+export rgbInvert = map(invert)
+// --- Packed integers -----------------------------------------------------
+
+fromRGB :: Integer -> Color Integer
+export fromRGB = (raw) => rgb(channelR(raw), channelG(raw), channelB(raw))
+toRGB :: Color Integer -> Integer
+export toRGB = where {
+  Color(_, r, g, b) =>
+    pack(r, g, b)
+}
+fromRGBA :: Integer -> Color Integer
+export fromRGBA = (raw) => Color(
+  opacityFromByte(channelA32(raw)),
+  channelR32(raw),
+  channelG32(raw),
+  channelB32(raw),
+)
+toRGBA :: Color Integer -> Integer
+export toRGBA = where {
+  Color(o, r, g, b) =>
+    pack32(r, g, b, opacityToByte(o))
+}
+// --- Hex -----------------------------------------------------------------
+
+fromHexString :: String -> Maybe (Color Integer)
+export fromHexString = pipe(
+  bytesFromHex,
+  map(where { #[r, g, b, a] => Color(opacityFromByte(a), r, g, b) }),
+)
+instance Scan (Color Integer) {
+  scan = fromHexString
+}
+// #rrggbb
+toHexString :: Color Integer -> String
+export toHexString = where {
+  Color(_, r, g, b) =>
+    bytesToHex([r, g, b])
+}
+// #rrggbbaa
+toHexStringWithAlpha :: Color Integer -> String
+export toHexStringWithAlpha = where {
+  Color(o, r, g, b) =>
+    bytesToHex([r, g, b, opacityToByte(o)])
+}
+hexFromRGB :: Integer -> String
+export hexFromRGB = pipe(
+  fromRGB,
+  toHexString,
+)
+hexFromRGBA :: Integer -> String
+export hexFromRGBA = pipe(
+  fromRGBA,
+  toHexStringWithAlpha,
+)
+toAnsi :: Color Integer -> Float
+export toAnsi = where {
+  Color(_, r, g, b) =>
+    toAnsi256(r, g, b)
+}
+export toFloat = toAnsi
+linearize :: Float -> Float
+linearize = (el) => {
+  chan = el / 255
+  return if (chan < 0.04045) {
+    chan / 12.92
+  } else {
+    pow(((chan + 0.055) / 1.055), 2.4)
+  }
+}
 // https://github.com/Qix-/color/blob/master/index.js#L263-L274
 luminosity :: Color Float -> Float
 export luminosity = pipe(
-  change(
-    (el) => {
-      chan = el / 255
-      return if (chan < 0.04045) {
-        chan / 12.92
-      } else {
-        pow(((chan + 0.055) / 1.055), 2.4)
-      }
-    },
-  ),
-  mapRGB((r) => r * 0.2126, (g) => g * 0.7152, (b) => b * 0.0722),
-  toInteger,
+  map(linearize),
+  where {
+    Color(_, r, g, b) =>
+      r * 0.2126 + g * 0.7152 + b * 0.0722
+  },
 )
 contrast :: Color Float -> Color Float -> Float
 export contrast = (a, b) => {
@@ -89,11 +190,6 @@ export contrast = (a, b) => {
     bL2 / aL2
   }
 }
-export type ContrastLevel = AAALarge | AALarge | AAA | AA | LowContrast
-CONTRAST_AAA_LARGE = 4.5
-CONTRAST_AA_LARGE = 3
-CONTRAST_AAA = 7
-CONTRAST_AA = 4.5
 contrastLevel :: Boolean -> Color Float -> Color Float -> ContrastLevel
 export contrastLevel = (large, a, b) => {
   c = contrast(a, b)
@@ -108,23 +204,28 @@ export highContrast = (large, a, b) => pipe(
   contrast(a),
   (x) => large ? x > CONTRAST_AAA_LARGE : x > CONTRAST_AAA,
 )(b)
-bwContrast :: Color Float -> Color Float
-export bwContrast = (color) => {
-  b = contrast(color, BLACK)
-  w = contrast(color, WHITE)
-  return b > w ? BLACK : WHITE
-}
 contrastBlack :: Color Float -> Boolean
-export contrastBlack = pipe(
-  bwContrast,
-  (x) => x == BLACK,
+export contrastBlack = (color) => (
+  contrast(color, toFloatChannels(BLACK)) > contrast(color, toFloatChannels(WHITE))
 )
-bwContrastHex :: String -> String
+bwContrast :: Color Float -> Color Float
+export bwContrast = ifElse(
+  contrastBlack,
+  always(toFloatChannels(BLACK)),
+  always(toFloatChannels(WHITE)),
+)
+bwContrastHex :: String -> Maybe String
 export bwContrastHex = pipe(
   fromHexString,
-  toTupleFloat,
-  ifElse(contrastBlack, always("#000000"), always("#ffffff")),
+  map(
+    pipe(
+      toFloatChannels,
+      ifElse(contrastBlack, always("#000000"), always("#ffffff")),
+    ),
+  ),
 )
+// --- Seeded ANSI ---------------------------------------------------------
+
 seededAnsi :: String -> String -> List String
 export seededAnsi = (seedPrefix, str) => pipe(
   mappend(seedPrefix),
@@ -133,12 +234,7 @@ export seededAnsi = (seedPrefix, str) => pipe(
   where {
     #[r, g, b] =>
       do {
-        blackChannel = pipe(
-          toTupleFloat,
-          contrastBlack,
-        )(#[r, g, b])
-          ? 0
-          : FULL_COLOR_CHANNEL
+        blackChannel = contrastBlack(toFloatChannels(rgb(r, g, b))) ? 0 : FULL_COLOR_CHANNEL
         return map(show)([
           ANSI_FOREGROUND,
           2,

@@ -1,0 +1,45 @@
+import { caseN3, caseN4, report } from "Study"
+
+import {
+  channelA32,
+  channelB,
+  channelB32,
+  channelG,
+  channelG32,
+  channelR32,
+  pack,
+  pack32,
+  toAnsi256,
+} from "@/Math"
+
+
+
+report(channelG, "channelG", [#[0x123456, 0x34], #[0x00ff00, 0xff]])
+report(channelB, "channelB", [#[0x123456, 0x56], #[0x0000ff, 0xff]])
+report(channelR32, "channelR32", [#[0x11223344, 0x11], #[0xff000000, 0xff]])
+report(channelG32, "channelG32", [#[0x11223344, 0x22]])
+report(channelB32, "channelB32", [#[0x11223344, 0x33]])
+report(channelA32, "channelA32", [#[0x11223344, 0x44], #[0x000000ff, 0xff]])
+report(
+  caseN3(pack),
+  "pack",
+  [#[#[0x12, 0x34, 0x56], 0x123456], #[#[255, 255, 255], 0xffffff], #[#[256, 0, 0], 0]],
+)
+report(
+  caseN4(pack32),
+  "pack32",
+  [#[#[1, 2, 3, 4], 16909060], #[#[0, 0, 0, 255], 255], #[#[255, 255, 255, 255], 0xffffffff]],
+)
+report(
+  (r) => toAnsi256(r, r, r),
+  "toAnsi256 - grayscale boundaries",
+  [#[7, 16], #[8, 232], #[248, 255], #[249, 231]],
+)
+report(
+  (rgb) => where(rgb) {
+    #[r, g, b] =>
+      toAnsi256(r, g, b)
+  },
+  "toAnsi256 - primaries",
+  [#[#[255, 0, 0], 196], #[#[0, 255, 0], 46], #[#[0, 0, 255], 21], #[#[15, 0, 0], 233]],
+)

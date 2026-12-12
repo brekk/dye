@@ -287,6 +287,7 @@ report(
 )
 report(Dye.invert, "invert", [#[29, 226]])
 report(Dye.rgbInvert, "rgbInvert", [#[Dye.rgb(12, 30, 2), Dye.rgb(243, 225, 253)]])
+#iftarget js
 testColorStrip = report(
   $,
   "strip colors",
@@ -294,6 +295,7 @@ testColorStrip = report(
 )
 testColorStrip(Dye.stripAnsi)
 testColorStrip(Dye.uncolorize)
+#endif
 report(
   byteToHex,
   "byteToHex",

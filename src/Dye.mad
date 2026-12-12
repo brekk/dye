@@ -23,9 +23,11 @@ import {
   toAnsi256,
 } from "@/Math"
 import { colorFromSeed } from "@/Random"
+import { VERSION } from "@/Version"
 
 
 
+export VERSION
 export type ContrastLevel = AAALarge | AALarge | AAA | AA | LowContrast
 CONTRAST_AAA_LARGE = 4.5
 CONTRAST_AA_LARGE = 3

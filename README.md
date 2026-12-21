@@ -3,7 +3,7 @@
 A library for manipulating color
 
 [![Madlib Project Badge](https://img.shields.io/badge/madlib-purple?logo=github&logoSize=auto)](//github.com/madlib-lang/madlib) <!-- $MADLIB.projectBadge -->
-[![dye v0.1.0](https://img.shields.io/badge/v0.1.0-purple?label=version)](//github.com/brekk/dye) <!-- $MADLIB.json.version -->
+[![dye v0.1.1](https://img.shields.io/badge/v0.1.1-purple?label=version)](//github.com/brekk/dye) <!-- $MADLIB.json.version -->
 
 ---
 

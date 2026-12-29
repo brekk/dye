@@ -1,12 +1,13 @@
 {
-  "lockfileVersion": 1,
+  "lockfileVersion": 2,
   "packages": {
-    "https://github.com/brekk/study/archive/refs/tags/v0.2.0.zip": {
-      "buildHash": "c6f59e03b16455c0e582e870e4668b0a",
+    "https://github.com/brekk/study/archive/refs/tags/v0.2.3.zip": {
+      "buildHash": "89e5ed392660697a3c12004ec6f64dfd",
       "dependencies": [],
       "name": "study",
-      "version": "0.2.0",
-      "versionHash": "aa941f13675f58251dfbb5d7a869b7fb"
+      "version": "0.2.3",
+      "versionHash": "43add688be9322622f6e1aca2873b400"
     }
-  }
+  },
+  "resolutions": {}
 }

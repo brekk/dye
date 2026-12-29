@@ -1,5 +1,5 @@
 {
-  "buildHash": "7209d2801ceb06cd5da8e96226aeacfc",
+  "buildHash": "7f7658fd4ade89cc7811125afbbae321",
   "jsApi": {
     "apiAliases": {},
     "apiInstances": ["Scan (Color Integer)", "Functor Color"],
@@ -158,5 +158,5 @@
        "ContrastLevel": ["AAALarge", "AALarge", "AAA", "AA", "LowContrast"]
     }
   },
-  "versionHash": "6712574384829dc7d2fd00b5e80c7b8e"
+  "versionHash": "5256eb2d6e3cf80e003a290e63843800"
 }

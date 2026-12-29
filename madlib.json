@@ -1,6 +1,6 @@
 {
   "name": "dye",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "main": "src/Dye.mad",
   "importAliases": {
     ".": "src"
@@ -8,8 +8,8 @@
   "dependencies": [
     {
       "description": "Study",
-      "url": "https://github.com/brekk/study/archive/refs/tags/v0.2.0.zip",
-      "minVersion": "0.2.0"
+      "url": "https://github.com/brekk/study/archive/refs/tags/v0.2.3.zip",
+      "minVersion": "0.2.3"
     }
   ]
 }
